@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이진 탐색 시각화 대시보드</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --bg-active: #e8ecff;
+            --text-main: #2b2d42;
+        }
+
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            color: var(--text-main);
+        }
+
+        .dashboard {
+            background-color: white;
+            padding: 35px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 26px;
+            margin-top: 0;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 25px;
+        }
+
+        /* 10x10 숫자 시각화 그리드 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 6px;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 16px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 25px;
+        }
+
+        .num-cell {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            background-color: #dee2e6;
+            color: #adb5bd;
+        }
+
+        /* 이진 탐색 상태별 스타일 정의 (핵심!) */
+        .num-cell.active {
+            background-color: var(--bg-active);
+            color: var(--primary);
+            border: 1px solid #b4c5ff;
+        }
+
+        .num-cell.inactive {
+            background-color: #f1f3f5;
+            color: #ced4da;
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .num-cell.current-guess {
+            background-color: var(--accent);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            transform: scale(1.15);
+            box-shadow: 0 4px 10px rgba(247, 37, 133, 0.4);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1.15); }
+            50% { transform: scale(1.22); }
+            100% { transform: scale(1.15); }
+        }
+
+        .question-display {
+            background-color: #f0f3ff;
+            border-left: 5px solid var(--primary);
+            padding: 18px;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 25px;
+            min-height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-up { background-color: #ff9f1c; color: white; }
+        .btn-down { background-color: #2ec4b6; color: white; }
+        .btn-success { background-color: #4caf50; color: white; grid-column: span 1; }
+        .btn-reset { background-color: #e0e0e0; color: #495057; width: 100%; font-size: 14px; }
+        
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+
+        /* 하단 개발자용 대시보드 */
+        .dev-console {
+            background-color: #212529;
+            color: #f8f9fa;
+            border-radius: 14px;
+            padding: 20px;
+            text-align: left;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+        }
+
+        .console-tag { color: #4cc9f0; font-weight: bold; }
+        .console-line { margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .console-line:last-child { margin-bottom: 0; }
+        .value-highlight { color: #ff0; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <h1>이진 탐색(Binary Search) 시각화 시뮬레이터</h1>
+    <div class="subtitle">1~100 중 숫자를 마음속으로 정하면 컴퓨터가 최대 7번 안에 찾아냅니다.</div>
+
+    <div class="grid-container" id="number-grid"></div>
+
+    <div class="question-display" id="question-box">
+        준비 중...
+    </div>
+
+    <div class="control-panel">
+        <button class="btn-up" onclick="goUp()">UP (더 커요)</button>
+        <button class="btn-down" onclick="goDown()">DOWN (더 작아요)</button>
+        <button class="btn-success" onclick="goCorrect()">정답! 🎉</button>
+    </div>
+    <button class="btn-reset" onclick="initGame()">시뮬레이션 초기화</button>
+
+    <br>
+
+    <div class="dev-console">
+        <div class="console-line">
+            <span><span class="console-tag">></span> 현재 탐색 범위 (Active Range):</span>
+            <span id="log-range" class="value-highlight">1 ~ 100</span>
+        </div>
+        <div class="console-line">
+            <span><span class="console-tag">></span> 이진 분할 연산식 (Midpoint Calc):</span>
+            <span id="log-formula" style="color: #a2d2ff;">Math.floor((1 + 100) / 2)</span>
+        </div>
+        <div class="console-line">
+            <span><span class="console-tag">></span> 현재 탐색 시도 횟수 (Total Steps):</span>
+            <span><span id="log-count" class="value-highlight">1</span> / 7 회 완료</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    let low, high, mid, count, gameOver;
+
+    // 그리드 동적 생성 (처음 한 번만 실행)
+    const gridContainer = document.getElementById('number-grid');
+    for (let i = 1; i <= 100; i++) {
+        const cell = document.createElement('div');
+        cell.id = `cell-${i}`;
+        cell.className = 'num-cell';
+        cell.innerText = i;
+        gridContainer.appendChild(cell);
+    }
+
+    // 게임 상태 초기화 및 렌더링
+    function initGame() {
+        low = 1;
+        high = 100;
+        mid = Math.floor((low + high) / 2);
+        count = 1;
+        gameOver = false;
+        renderDashboard();
+    }
+
+    // 데이터 상태에 따른 화면 동적 갱신
+    function renderDashboard() {
+        // 1. 예외 처리 (거짓말 탐지)
+        if (low > high && !gameOver) {
+            document.getElementById('question-box').innerHTML = "🧐 데이터 모순 발생! 혹시 중간에 결정을 바꾸셨나요?";
+            return;
+        }
+
+        // 2. 질문 출력
+        if (!gameOver) {
+            document.getElementById('question-box').innerText = `컴퓨터의 추측: "${mid}" 입니까?`;
+        }
+
+        // 3. 1~100 그리드 색상 업데이트 (시각화 핵심 로직)
+        for (let i = 1; i <= 100; i++) {
+            const cell = document.getElementById(`cell-${i}`);
+            cell.className = 'num-cell'; // 기본화
+
+            if (gameOver) {
+                if (i === mid) cell.classList.add('current-guess');
+                else cell.classList.add('inactive');
+                continue;
+            }
+
+            if (i === mid) {
+                cell.classList.add('current-guess'); // 현재 컴퓨터가 찌른 정중앙 값
+            } else if (i >= low && i <= high) {
+                cell.classList.add('active'); // 현재 탐색 가능한 살아있는 범위
+            } else {
+                cell.classList.add('inactive'); // 로그 계산에 의해 탈락한 범위
+            }
+        }
+
+        // 4. 하단 개발자용 데이터 로그 업데이트
+        document.getElementById('log-range').innerText = `${low} ~ ${high} (남은 데이터 수: ${gameOver ? 0 : (high - low + 1)}개)`;
+        document.getElementById('log-formula').innerText = `Math.floor((${low} + ${high}) / 2) = ${mid}`;
+        document.getElementById('log-count').innerText = gameOver ? count : count;
+    }
+
+    function goUp() {
+        if (gameOver) return;
+        low = mid + 1;
+        mid = Math.floor((low + high) / 2);
+        count++;
+        renderDashboard();
+    }
+
+    function goDown() {
+        if (gameOver) return;
+        high = mid - 1;
+        mid = Math.floor((low + high) / 2);
+        count++;
+        renderDashboard();
+    }
+
+    function goCorrect() {
+        if (gameOver) return;
+        gameOver = true;
+        document.getElementById('question-box').innerHTML = `🎉 정답을 찾았습니다! 단 <strong>${count}번</strong> 연산했습니다.`;
+        renderDashboard();
+    }
+
+    // 앱 실행
+    initGame();
+</script>
+
+</body>
+</html>
